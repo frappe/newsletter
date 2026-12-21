@@ -215,6 +215,10 @@ class TestNewsletter(TestNewsletterMixin, IntegrationTestCase):
 		with self.assertRaises(NewsletterAlreadySentError):
 			newsletter.send_emails()
 
+	def test_message_renders_with_restricted_globals(self):
+		newsletter = self.get_newsletter(content_type="HTML", message_html="{{ 'set_value' in frappe.db }}")
+		self.assertIn("False", newsletter.get_message())
+
 	def test_newsletter_with_no_recipient(self):
 		newsletter = self.get_newsletter()
 		property_path = f"{get_dotted_path(newsletter)}.newsletter_recipients"
