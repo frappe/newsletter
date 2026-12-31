@@ -145,7 +145,10 @@ class Newsletter(WebsiteGenerator):
 
 	def validate_newsletter_recipients(self):
 		if not self.newsletter_recipients:
-			frappe.throw(_("Newsletter should have atleast one recipient"), exc=NoRecipientFoundError)
+			frappe.throw(
+				_("No one to send to. The selected Email Groups have no active subscribers."),
+				exc=NoRecipientFoundError,
+			)
 
 	def validate_sender_address(self):
 		"""Validate self.send_from is a valid email address or not."""

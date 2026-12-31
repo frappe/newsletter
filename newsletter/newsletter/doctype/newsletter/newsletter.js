@@ -87,10 +87,13 @@ frappe.ui.form.on("Newsletter", {
 	},
 
 	send_emails(frm) {
-		frappe.dom.freeze(__("Queuing emails..."));
-		frm.call("send_emails").then(() => {
+		frm.call({
+			method: "send_emails",
+			doc: frm.doc,
+			freeze: true,
+			freeze_message: __("Queuing emails..."),
+		}).then(() => {
 			frm.refresh();
-			frappe.dom.unfreeze();
 			frappe.show_alert(
 				__("Queued {0} emails", [frappe.utils.shorten_number(frm.doc.total_recipients)])
 			);
@@ -157,14 +160,16 @@ frappe.ui.form.on("Newsletter", {
 					fieldname: "email",
 					fieldtype: "Data",
 					options: "Email",
+					reqd: 1,
 				},
 			],
 			primary_action_label: __("Send"),
 			primary_action({ email }) {
-				d.get_primary_btn().text(__("Sending...")).prop("disabled", true);
-				frm.call("send_test_email", { email }).then(() => {
-					d.get_primary_btn().text(__("Send again")).prop("disabled", false);
-				});
+				let btn = d.get_primary_btn().text(__("Sending...")).prop("disabled", true);
+				frm.call("send_test_email", { email })
+					.then(() => btn.text(__("Send again")))
+					.fail(() => btn.text(__("Send")))
+					.always(() => btn.prop("disabled", false));
 			},
 		});
 		d.show();
