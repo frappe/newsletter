@@ -102,7 +102,7 @@ class Newsletter(WebsiteGenerator):
 	def send_test_email(self, email):
 		test_emails = frappe.utils.validate_email_address(email, throw=True)
 		self.send_newsletter(emails=test_emails, test_email=True)
-		frappe.msgprint(_("Test email sent to {0}").format(email), alert=True)
+		frappe.msgprint(_("Test email queued for {0}").format(email), alert=True)
 
 	@frappe.whitelist()
 	def find_broken_links(self):
