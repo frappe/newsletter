@@ -346,7 +346,11 @@ def subscribe(email, email_group=None):
 		args = {"email": email, "confirmation_url": confirm_subscription_url, "email_group": email_group}
 		email_template = frappe.get_doc("Email Template", email_confirmation_template)
 		email_subject = email_template.subject
-		content = frappe.render_template(email_template.response, args)
+		content = frappe.render_template(email_template.response_, args)
+		if "confirmation_url" not in (email_template.response_ or ""):
+			content += '<p><a href="{}">{}</a></p>'.format(
+				confirm_subscription_url, _("Click here to verify")
+			)
 	else:
 		email_subject = _("Confirm Your Email")
 		translatable_content = (
