@@ -52,7 +52,7 @@
                         {% for attachment in doc.attachments %}
                             <p class="small">
                                 <a href="{{ attachment.attachment }}" target="_blank">
-                                    {{ attachment.attachment }}
+                                    {{ attachment.attachment.rstrip("/").split("/")[-1] or attachment.attachment }}
                                 </a>
                             </p>
                         {% endfor %}
