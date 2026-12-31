@@ -59,8 +59,8 @@ class Newsletter(WebsiteGenerator):
 	def validate(self):
 		self.route = f"newsletters/{self.name}"
 		self.validate_sender_address()
-		self.validate_publishing()
 		self.validate_scheduling_date()
+		self.warn_about_sent_webview_link()
 
 	@property
 	def newsletter_recipients(self) -> list[str]:
@@ -149,10 +149,6 @@ class Newsletter(WebsiteGenerator):
 				f"{self.sender_name} <{self.sender_email}>" if self.sender_name else self.sender_email
 			)
 
-	def validate_publishing(self):
-		if self.send_webview_link and not self.published:
-			frappe.throw(_("Newsletter must be published to send webview link in email"))
-
 	def validate_scheduling_date(self):
 		if getattr(frappe.flags, "is_scheduler_running", False):
 			return
@@ -162,6 +158,21 @@ class Newsletter(WebsiteGenerator):
 			and frappe.utils.get_datetime(self.schedule_send) < frappe.utils.now_datetime()
 		):
 			frappe.throw(_("Past dates are not allowed for Scheduling."))
+
+	def warn_about_sent_webview_link(self):
+		before = self.get_doc_before_save()
+		if (
+			self.email_sent
+			and before
+			and before.published
+			and before.send_webview_link
+			and not self.published
+		):
+			frappe.msgprint(
+				_("The web view link in the emails already sent will stop working."),
+				title=_("Web page unpublished"),
+				indicator="orange",
+			)
 
 	def get_linked_email_queue(self) -> list[str]:
 		"""Get list of email queue linked to this newsletter."""
@@ -194,6 +205,8 @@ class Newsletter(WebsiteGenerator):
 
 	def queue_all(self):
 		"""Queue Newsletter to all the recipients generated from the `Email Group` table"""
+		if self.send_webview_link:
+			self.published = 1
 		self.validate()
 		self.validate_send()
 

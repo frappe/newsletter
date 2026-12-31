@@ -156,6 +156,7 @@
   },
   {
    "default": "0",
+   "description": "The web page is published when the email is sent",
    "fieldname": "send_webview_link",
    "fieldtype": "Check",
    "label": "Send Web View Link"
@@ -261,7 +262,7 @@
  "is_published_field": "published",
  "links": [],
  "make_attachments_public": 1,
- "modified": "2025-12-03 16:00:17.130689",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Newsletter",
  "name": "Newsletter",
