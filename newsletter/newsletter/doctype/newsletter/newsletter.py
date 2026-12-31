@@ -448,12 +448,28 @@ def send_scheduled_email():
 			newsletter = frappe.get_doc("Newsletter", newsletter_name)
 			newsletter.queue_all()
 
-		except Exception:
+		except Exception as e:
 			frappe.db.rollback()
 
 			# wasn't able to send emails :(
-			frappe.db.set_value("Newsletter", newsletter_name, "email_sent", 0)
+			frappe.db.set_value(
+				"Newsletter",
+				newsletter_name,
+				{"email_sent": 0, "schedule_sending": 0, "schedule_send": None},
+			)
 			newsletter.log_error("Failed to send newsletter")
+			frappe.get_doc(
+				{
+					"doctype": "Notification Log",
+					"type": "Alert",
+					"for_user": newsletter.owner,
+					"document_type": "Newsletter",
+					"document_name": newsletter_name,
+					"subject": _("Scheduled newsletter {0} was not sent: {1}").format(
+						frappe.bold(newsletter.subject), e
+					),
+				}
+			).insert(ignore_permissions=True)
 
 		if not frappe.flags.in_test:
 			frappe.db.commit()
