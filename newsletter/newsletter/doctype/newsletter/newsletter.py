@@ -2,6 +2,8 @@
 # MIT License. See LICENSE
 
 
+from email.utils import quote
+
 import frappe
 import frappe.utils
 from frappe import _
@@ -72,7 +74,11 @@ class Newsletter(WebsiteGenerator):
 	def get_sending_status(self):
 		count_by_status = frappe.get_all(
 			"Email Queue",
-			filters={"reference_doctype": self.doctype, "reference_name": self.name},
+			filters={
+				"reference_doctype": self.doctype,
+				"reference_name": self.name,
+				"email_read_tracker_url": ("is", "set"),
+			},
 			fields=["status", {"COUNT": "name", "as": "count"}],
 			group_by="status",
 			order_by="status",
@@ -96,7 +102,7 @@ class Newsletter(WebsiteGenerator):
 	def send_test_email(self, email):
 		test_emails = frappe.utils.validate_email_address(email, throw=True)
 		self.send_newsletter(emails=test_emails, test_email=True)
-		frappe.msgprint(_("Test email sent to {0}").format(email), alert=True)
+		frappe.msgprint(_("Test email queued for {0}").format(email), alert=True)
 
 	@frappe.whitelist()
 	def find_broken_links(self):
@@ -111,7 +117,7 @@ class Newsletter(WebsiteGenerator):
 		for el in links + images:
 			url = el.attrs.get("href") or el.attrs.get("src")
 			try:
-				response = requests.head(url, verify=False, timeout=5)
+				response = requests.head(frappe.utils.get_url(url), verify=False, timeout=5)
 				if response.status_code >= 400:
 					broken_links.append(url)
 			except Exception:
@@ -139,14 +145,19 @@ class Newsletter(WebsiteGenerator):
 
 	def validate_newsletter_recipients(self):
 		if not self.newsletter_recipients:
-			frappe.throw(_("Newsletter should have atleast one recipient"), exc=NoRecipientFoundError)
+			frappe.throw(
+				_("No one to send to. The selected Email Groups have no active subscribers."),
+				exc=NoRecipientFoundError,
+			)
 
 	def validate_sender_address(self):
 		"""Validate self.send_from is a valid email address or not."""
 		if self.sender_email:
 			frappe.utils.validate_email_address(self.sender_email, throw=True)
 			self.send_from = (
-				f"{self.sender_name} <{self.sender_email}>" if self.sender_name else self.sender_email
+				f'"{quote(self.sender_name)}" <{self.sender_email}>'
+				if self.sender_name
+				else self.sender_email
 			)
 
 	def validate_publishing(self):
@@ -170,6 +181,7 @@ class Newsletter(WebsiteGenerator):
 			filters={
 				"reference_doctype": self.doctype,
 				"reference_name": self.name,
+				"email_read_tracker_url": ("is", "set"),
 			},
 			pluck="name",
 		)
@@ -436,12 +448,28 @@ def send_scheduled_email():
 			newsletter = frappe.get_doc("Newsletter", newsletter_name)
 			newsletter.queue_all()
 
-		except Exception:
+		except Exception as e:
 			frappe.db.rollback()
 
 			# wasn't able to send emails :(
-			frappe.db.set_value("Newsletter", newsletter_name, "email_sent", 0)
+			frappe.db.set_value(
+				"Newsletter",
+				newsletter_name,
+				{"email_sent": 0, "schedule_sending": 0, "schedule_send": None},
+			)
 			newsletter.log_error("Failed to send newsletter")
+			frappe.get_doc(
+				{
+					"doctype": "Notification Log",
+					"type": "Alert",
+					"for_user": newsletter.owner,
+					"document_type": "Newsletter",
+					"document_name": newsletter_name,
+					"subject": _("Scheduled newsletter {0} was not sent: {1}").format(
+						frappe.bold(newsletter.subject), e
+					),
+				}
+			).insert(ignore_permissions=True)
 
 		if not frappe.flags.in_test:
 			frappe.db.commit()
