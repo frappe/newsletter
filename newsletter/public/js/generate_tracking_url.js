@@ -15,7 +15,7 @@ function generate_tracking_url() {
 				fieldtype: "Link",
 				reqd: 1,
 				options: "UTM Source",
-				description: "The referrer (e.g. google, newsletter)",
+				description: __("The referrer (e.g. google, newsletter)"),
 				default: localStorage.getItem("tracker_url:source"),
 			},
 			{
@@ -31,14 +31,14 @@ function generate_tracking_url() {
 				label: __("Medium"),
 				fieldtype: "Link",
 				options: "UTM Medium",
-				description: "Marketing medium (e.g. cpc, banner, email)",
+				description: __("Marketing medium (e.g. cpc, banner, email)"),
 				default: localStorage.getItem("tracker_url:medium"),
 			},
 			{
 				fieldname: "content",
 				label: __("Content"),
 				fieldtype: "Data",
-				description: "Use to differentiate ad variants (e.g. A/B testing)",
+				description: __("Use to differentiate ad variants (e.g. A/B testing)"),
 				default: localStorage.getItem("tracker_url:content"),
 			},
 		],
@@ -47,7 +47,10 @@ function generate_tracking_url() {
 			localStorage.setItem("tracker_url:url", data.url);
 
 			const { message } = await frappe.db.get_value("UTM Source", data.source, "slug");
-			url += "?utm_source=" + encodeURIComponent(message.slug || data.source);
+			url +=
+				(url.includes("?") ? "&" : "?") +
+				"utm_source=" +
+				encodeURIComponent(message.slug || data.source);
 			localStorage.setItem("tracker_url:source", data.source);
 			if (data.campaign) {
 				const { message } = await frappe.db.get_value(
