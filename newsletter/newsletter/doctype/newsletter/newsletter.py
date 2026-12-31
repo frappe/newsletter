@@ -117,7 +117,7 @@ class Newsletter(WebsiteGenerator):
 		for el in links + images:
 			url = el.attrs.get("href") or el.attrs.get("src")
 			try:
-				response = requests.head(url, verify=False, timeout=5)
+				response = requests.head(frappe.utils.get_url(url), verify=False, timeout=5)
 				if response.status_code >= 400:
 					broken_links.append(url)
 			except Exception:
