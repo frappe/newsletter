@@ -44,24 +44,35 @@ frappe.ui.form.on("Newsletter", {
 
 			frm.add_custom_button(
 				__("Send now"),
-				() => {
-					if (frm.doc.schedule_send) {
-						frappe.confirm(
-							__(
-								"This newsletter was scheduled to send on a later date. Are you sure you want to send it now?"
-							),
-							function () {
-								frm.events.send_emails(frm);
-							}
+				async () => {
+					let count = (await frm.call("get_pending_recipient_count")).message;
+					if (!count) {
+						frappe.msgprint(
+							__("There is no one to send this newsletter to. Add subscribers to {0}.", [
+								frm.events.get_audience(frm),
+							])
 						);
 						return;
 					}
-					frappe.confirm(
-						__("Are you sure you want to send this newsletter now?"),
-						() => {
-							frm.events.send_emails(frm);
-						}
-					);
+					let details = [
+						__("Subject: {0}", [frappe.utils.escape_html(frm.doc.subject).bold()]),
+						__("Recipients: {0} in {1}", [
+							String(count).bold(),
+							frm.events.get_audience(frm),
+						]),
+						__("Sender: {0}", [frappe.utils.escape_html(frm.doc.send_from).bold()]),
+					].join("<br>");
+					let question = frm.doc.schedule_send
+						? __(
+								"This newsletter was scheduled to send on a later date. Are you sure you want to send it now?"
+						  )
+						: __("Are you sure you want to send this newsletter now?");
+					if (!frm.doc.send_unsubscribe_link) {
+						details += "<br><br>" + __("This email has no unsubscribe link.");
+					}
+					frappe.confirm(`${question}<br><br>${details}`, () => {
+						frm.events.send_emails(frm);
+					});
 				},
 				__("Send")
 			);
@@ -84,6 +95,12 @@ frappe.ui.form.on("Newsletter", {
 		}
 
 		frm.trigger("update_schedule_message");
+	},
+
+	get_audience(frm) {
+		return frm.doc.email_group
+			.map((row) => frappe.utils.escape_html(row.email_group).bold())
+			.join(", ");
 	},
 
 	send_emails(frm) {
@@ -119,13 +136,21 @@ frappe.ui.form.on("Newsletter", {
 					fieldname: "time",
 					fieldtype: "Select",
 					options: time_slots,
+					description: __("Time zone: {0}. Emails go out at the start of the hour.", [
+						frappe.boot.time_zone.system,
+					]),
 					reqd: true,
 				},
 			],
 			primary_action_label: __("Schedule"),
 			primary_action({ date, time }) {
+				let schedule_send = `${date} ${time}:00`;
+				if (schedule_send < frappe.datetime.system_datetime()) {
+					frappe.msgprint(__("Past dates are not allowed for Scheduling."));
+					return;
+				}
 				frm.set_value("schedule_sending", 1);
-				frm.set_value("schedule_send", `${date} ${time}:00`);
+				frm.set_value("schedule_send", schedule_send);
 				d.hide();
 				frm.save();
 			},

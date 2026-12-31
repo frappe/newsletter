@@ -119,6 +119,10 @@ class Newsletter(WebsiteGenerator):
 		return broken_links
 
 	@frappe.whitelist()
+	def get_pending_recipient_count(self) -> int:
+		return len(self.get_pending_recipients())
+
+	@frappe.whitelist()
 	def send_emails(self):
 		"""queue sending emails to recipients"""
 		self.schedule_sending = False
