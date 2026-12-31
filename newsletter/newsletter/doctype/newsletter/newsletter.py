@@ -2,6 +2,8 @@
 # MIT License. See LICENSE
 
 
+from email.utils import quote
+
 import frappe
 import frappe.utils
 from frappe import _
@@ -146,7 +148,9 @@ class Newsletter(WebsiteGenerator):
 		if self.sender_email:
 			frappe.utils.validate_email_address(self.sender_email, throw=True)
 			self.send_from = (
-				f"{self.sender_name} <{self.sender_email}>" if self.sender_name else self.sender_email
+				f'"{quote(self.sender_name)}" <{self.sender_email}>'
+				if self.sender_name
+				else self.sender_email
 			)
 
 	def validate_publishing(self):
