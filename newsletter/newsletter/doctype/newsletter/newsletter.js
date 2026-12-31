@@ -67,6 +67,9 @@ frappe.ui.form.on("Newsletter", {
 								"This newsletter was scheduled to send on a later date. Are you sure you want to send it now?"
 						  )
 						: __("Are you sure you want to send this newsletter now?");
+					if (!frm.doc.send_unsubscribe_link) {
+						details += "<br><br>" + __("This email has no unsubscribe link.");
+					}
 					frappe.confirm(`${question}<br><br>${details}`, () => {
 						frm.events.send_emails(frm);
 					});
