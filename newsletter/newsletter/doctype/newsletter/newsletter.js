@@ -136,13 +136,21 @@ frappe.ui.form.on("Newsletter", {
 					fieldname: "time",
 					fieldtype: "Select",
 					options: time_slots,
+					description: __("Time zone: {0}. Emails go out at the start of the hour.", [
+						frappe.boot.time_zone.system,
+					]),
 					reqd: true,
 				},
 			],
 			primary_action_label: __("Schedule"),
 			primary_action({ date, time }) {
+				let schedule_send = `${date} ${time}:00`;
+				if (schedule_send < frappe.datetime.system_datetime()) {
+					frappe.msgprint(__("Past dates are not allowed for Scheduling."));
+					return;
+				}
 				frm.set_value("schedule_sending", 1);
-				frm.set_value("schedule_send", `${date} ${time}:00`);
+				frm.set_value("schedule_send", schedule_send);
 				d.hide();
 				frm.save();
 			},
