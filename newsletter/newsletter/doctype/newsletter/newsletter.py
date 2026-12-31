@@ -74,7 +74,11 @@ class Newsletter(WebsiteGenerator):
 	def get_sending_status(self):
 		count_by_status = frappe.get_all(
 			"Email Queue",
-			filters={"reference_doctype": self.doctype, "reference_name": self.name},
+			filters={
+				"reference_doctype": self.doctype,
+				"reference_name": self.name,
+				"email_read_tracker_url": ("is", "set"),
+			},
 			fields=["status", {"COUNT": "name", "as": "count"}],
 			group_by="status",
 			order_by="status",
@@ -174,6 +178,7 @@ class Newsletter(WebsiteGenerator):
 			filters={
 				"reference_doctype": self.doctype,
 				"reference_name": self.name,
+				"email_read_tracker_url": ("is", "set"),
 			},
 			pluck="name",
 		)
