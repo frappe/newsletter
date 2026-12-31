@@ -236,7 +236,6 @@ web_include_js = "newsletter-web.bundle.js"
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
-update_website_context = "newsletter.overrides.website_context"
 scheduler_events = {
 	"hourly": [
 		"newsletter.newsletter.doctype.newsletter.newsletter.send_scheduled_email",

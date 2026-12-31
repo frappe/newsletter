@@ -1,4 +1,4 @@
-{% if not hide_footer_signup and is_erpnext_installed%}
+{% if not hide_footer_signup %}
 <div class="input-group">
 	<input type="text" class="form-control"
 		id="footer-subscribe-email"
@@ -21,16 +21,13 @@ frappe.ready(function() {
 				.attr("disabled", true);
 			newsletter.subscribe_to_newsletter({
 				email: $("#footer-subscribe-email").val(),
-				callback: function(r) {
-					if(!r.exc) {
-						$("#footer-subscribe-button").html(__("Added"))
-							.attr("disabled", true);
-					} else {
-						$("#footer-subscribe-button").html(__("Error: Not a valid id?"))
-							.addClass("btn-danger").attr("disabled", false);
-						$("#footer-subscribe-email").val("").attr('disabled', false);
-					}
+				callback: function() {
+					$("#footer-subscribe-button").html(__("Check your inbox to confirm"))
+						.attr("disabled", true);
 				}
+			}).fail(function() {
+				$("#footer-subscribe-button").html(__("Try again")).attr("disabled", false);
+				$("#footer-subscribe-email").attr('disabled', false);
 			});
 		}
 		else
