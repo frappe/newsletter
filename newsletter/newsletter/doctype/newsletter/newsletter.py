@@ -346,18 +346,25 @@ def subscribe(email, email_group=None):
 		args = {"email": email, "confirmation_url": confirm_subscription_url, "email_group": email_group}
 		email_template = frappe.get_doc("Email Template", email_confirmation_template)
 		email_subject = email_template.subject
-		content = frappe.render_template(email_template.response, args)
+		content = frappe.render_template(email_template.response_, args)
+		if "confirmation_url" not in (email_template.response_ or ""):
+			content += '<p><a href="{}">{}</a></p>'.format(
+				confirm_subscription_url, _("Click here to verify")
+			)
 	else:
-		email_subject = _("Confirm Your Email")
+		site_name = frappe.db.get_default("site_name") or frappe.utils.get_host_name()
+		email_subject = _("Confirm your subscription to {0}").format(site_name)
 		translatable_content = (
-			_("Thank you for your interest in subscribing to our updates"),
-			_("Please verify your Email Address"),
+			_("Thank you for subscribing to updates from {0}").format(frappe.utils.escape_html(site_name)),
+			_("Please confirm your email address"),
 			confirm_subscription_url,
-			_("Click here to verify"),
+			_("Confirm subscription"),
+			_("If you did not ask for this, you can ignore this email."),
 		)
 		content = """
 			<p>{}. {}.</p>
 			<p><a href="{}">{}</a></p>
+			<p>{}</p>
 		""".format(*translatable_content)
 
 	frappe.sendmail(
@@ -398,7 +405,7 @@ def confirm_subscription(email, email_group=None):
 	else:
 		frappe.respond_as_web_page(
 			_("Confirmed"),
-			_("{0} has been successfully added to the Email Group.").format(email),
+			_("{0} is now subscribed. You can unsubscribe with the link in every email.").format(email),
 			indicator_color="green",
 		)
 
