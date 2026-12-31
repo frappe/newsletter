@@ -25,6 +25,9 @@
         .blog-text p {
             margin-bottom: 30px;
         }
+        .blog-text a {
+            text-decoration: underline;
+        }
     </style>
 
     <div class="blog-container">
@@ -32,7 +35,7 @@
             <div class="blog-info">
                 <h1 itemprop="headline" class="blog-header">{{ doc.subject }}</h1>
                 <p class="post-by text-muted">
-                    {{ frappe.format_date(doc.modified) }}
+                    {{ frappe.format_date(doc.email_sent_at or doc.modified) }}
                 </p>
             </div>
             <div itemprop="articleBody" class="longform blog-text">
