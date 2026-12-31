@@ -59,7 +59,6 @@ class Newsletter(WebsiteGenerator):
 	def validate(self):
 		self.route = f"newsletters/{self.name}"
 		self.validate_sender_address()
-		self.validate_publishing()
 		self.validate_scheduling_date()
 
 	@property
@@ -149,10 +148,6 @@ class Newsletter(WebsiteGenerator):
 				f"{self.sender_name} <{self.sender_email}>" if self.sender_name else self.sender_email
 			)
 
-	def validate_publishing(self):
-		if self.send_webview_link and not self.published:
-			frappe.throw(_("Newsletter must be published to send webview link in email"))
-
 	def validate_scheduling_date(self):
 		if getattr(frappe.flags, "is_scheduler_running", False):
 			return
@@ -194,6 +189,8 @@ class Newsletter(WebsiteGenerator):
 
 	def queue_all(self):
 		"""Queue Newsletter to all the recipients generated from the `Email Group` table"""
+		if self.send_webview_link:
+			self.published = 1
 		self.validate()
 		self.validate_send()
 
